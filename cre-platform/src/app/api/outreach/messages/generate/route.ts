@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     // Fetch lead with full context
     const { data: lead, error: leadError } = await supabase
-      .from('leads')
+      .from('outreach_leads')
       .select(
         `
         *,
@@ -131,10 +131,7 @@ export async function POST(request: NextRequest) {
         message_type: 'linkedin',
         direction: 'outbound',
         content: generatedMessage.content,
-        tier_number: tier,
-        followup_number: followupNumber,
         status: 'draft',
-        created_by: user.id,
       })
       .select()
       .single();
@@ -147,7 +144,7 @@ export async function POST(request: NextRequest) {
     // If semi-automatic mode, also update lead's draft_reply_msg field
     if (lead.outreach_mode === 'semi-automatic') {
       await supabase
-        .from('leads')
+        .from('outreach_leads')
         .update({ draft_reply_msg: generatedMessage.content })
         .eq('id', lead_id);
 

@@ -26,6 +26,7 @@ interface Lead {
   last_message_at: string | null;
   last_reply_at: string | null;
   getsales_tags: string[];
+  getsales_automation_id: string | null;
 }
 
 interface Campaign {
@@ -39,11 +40,23 @@ interface Campaign {
   created_at: string;
 }
 
+interface Automation {
+  id: string;
+  uuid: string;
+  name: string;
+  status: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export default function OutreachDashboardPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [automations, setAutomations] = useState<Record<string, string>>({});
+  const [automationsList, setAutomationsList] = useState<Automation[]>([]);
   const [loading, setLoading] = useState(true);
   const [generatingBulkReplies, setGeneratingBulkReplies] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<string | null>(null);
   const [stats, setStats] = useState({
     totalLeads: 0,
     activeLeads: 0,
@@ -70,6 +83,16 @@ export default function OutreachDashboardPage() {
       const campaignsRes = await fetch('/api/outreach/campaigns');
       const campaignsData = await campaignsRes.json();
       setCampaigns(campaignsData.campaigns || []);
+
+      // Fetch automations and create ID-to-name mapping
+      const automationsRes = await fetch('/api/outreach/automations');
+      const automationsData = await automationsRes.json();
+      const automationsMap: Record<string, string> = {};
+      (automationsData.automations || []).forEach((auto: any) => {
+        automationsMap[auto.uuid || auto.id] = auto.name || auto.title || `Automation ${auto.id}`;
+      });
+      setAutomations(automationsMap);
+      setAutomationsList(automationsData.automations || []);
 
       // Fetch total message count
       const messagesRes = await fetch('/api/outreach/messages/stats');
@@ -154,6 +177,50 @@ export default function OutreachDashboardPage() {
         {mode === 'fully-automatic' ? 'Auto' : 'Semi'}
       </Badge>
     );
+  }
+
+  async function startAutomation(leadId: string, flowUuid: string) {
+    try {
+      const response = await fetch(`/api/outreach/leads/${leadId}/start-automation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ flow_uuid: flowUuid }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        alert(`Failed to start automation: ${error.error}`);
+        return;
+      }
+
+      alert('Automation started successfully!');
+      fetchData(); // Refresh data
+    } catch (error) {
+      console.error('Error starting automation:', error);
+      alert('Failed to start automation');
+    }
+  }
+
+  async function stopAutomation(leadId: string, flowUuids: string[]) {
+    try {
+      const response = await fetch(`/api/outreach/leads/${leadId}/stop-automation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ flow_uuids: flowUuids }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        alert(`Failed to stop automation: ${error.error}`);
+        return;
+      }
+
+      alert('Automation stopped successfully!');
+      fetchData(); // Refresh data
+    } catch (error) {
+      console.error('Error stopping automation:', error);
+      alert('Failed to stop automation');
+    }
   }
 
   if (loading) {
@@ -254,6 +321,7 @@ export default function OutreachDashboardPage() {
             Responders ({stats.respondedLeads})
           </TabsTrigger>
           <TabsTrigger value="automations">By Automation</TabsTrigger>
+          <TabsTrigger value="manage-automations">Manage Automations</TabsTrigger>
           <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
           <TabsTrigger value="review">Needs Review ({stats.needsReview})</TabsTrigger>
         </TabsList>
@@ -463,7 +531,11 @@ export default function OutreachDashboardPage() {
                   <div key={automationId} className="border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-4">
                       <div>
-                        <h3 className="font-semibold text-lg">{automationId}</h3>
+                        <h3 className="font-semibold text-lg">
+                          {automationId === 'No Automation'
+                            ? 'No Automation'
+                            : (automations[automationId] || automationId)}
+                        </h3>
                         <p className="text-sm text-gray-500">
                           {automationLeads.length} lead{automationLeads.length !== 1 ? 's' : ''} •
                           {' '}{automationLeads.filter(l => l.last_reply_at).length} responded
@@ -512,6 +584,116 @@ export default function OutreachDashboardPage() {
                   <div className="text-center py-12 text-gray-500">
                     No leads yet. Sync an automation to get started.
                   </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Manage Automations Tab */}
+        <TabsContent value="manage-automations">
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Automations</CardTitle>
+              <CardDescription>Start or stop GetSales automations for leads</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {automationsList.length === 0 ? (
+                  <div className="text-center py-12 text-gray-500">
+                    No automations available. Check your GetSales account.
+                  </div>
+                ) : (
+                  automationsList.map((automation) => (
+                    <div key={automation.uuid} className="border rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h3 className="font-semibold text-lg">{automation.name}</h3>
+                          <p className="text-sm text-gray-500">
+                            {automation.status} • {automation.uuid}
+                          </p>
+                        </div>
+                        <Badge variant="outline">
+                          {leads.filter(l => l.getsales_automation_id === automation.uuid).length} active leads
+                        </Badge>
+                      </div>
+
+                      {/* Select lead to start automation */}
+                      <div className="mb-4 p-4 bg-gray-50 rounded">
+                        <h4 className="font-medium mb-2 text-sm">Start automation for a lead:</h4>
+                        <div className="flex gap-2">
+                          <select
+                            className="flex-1 border rounded px-3 py-2 text-sm"
+                            value={selectedLead || ''}
+                            onChange={(e) => setSelectedLead(e.target.value)}
+                          >
+                            <option value="">Select a lead...</option>
+                            {leads
+                              .filter(l => l.getsales_contact_id && !l.getsales_automation_id)
+                              .map((lead) => (
+                                <option key={lead.id} value={lead.id}>
+                                  {lead.first_name} {lead.last_name} - {lead.company || 'No company'}
+                                </option>
+                              ))}
+                          </select>
+                          <Button
+                            size="sm"
+                            disabled={!selectedLead}
+                            onClick={() => {
+                              if (selectedLead) {
+                                startAutomation(selectedLead, automation.uuid);
+                                setSelectedLead(null);
+                              }
+                            }}
+                          >
+                            Start
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Active leads */}
+                      <div className="space-y-2">
+                        <h4 className="font-medium text-sm">Active leads in this automation:</h4>
+                        {leads
+                          .filter(l => l.getsales_automation_id === automation.uuid)
+                          .map((lead) => (
+                            <div
+                              key={lead.id}
+                              className="flex items-center justify-between p-3 bg-white border rounded-md"
+                            >
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium">
+                                    {lead.first_name} {lead.last_name}
+                                  </span>
+                                  {lead.last_reply_at && (
+                                    <Badge className="bg-green-600 text-xs">Replied</Badge>
+                                  )}
+                                </div>
+                                <p className="text-xs text-gray-500">{lead.company}</p>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button asChild variant="ghost" size="sm">
+                                  <Link href={`/outreach/leads/${lead.id}`}>View</Link>
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() => stopAutomation(lead.id, [automation.uuid])}
+                                >
+                                  Stop
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        {leads.filter(l => l.getsales_automation_id === automation.uuid).length === 0 && (
+                          <div className="text-center py-4 text-sm text-gray-500">
+                            No leads currently in this automation
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
                 )}
               </div>
             </CardContent>

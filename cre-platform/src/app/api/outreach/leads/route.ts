@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     // Build query
     let query = supabase
-      .from('leads')
+      .from('outreach_leads')
       .select('*', { count: 'exact' })
       .order('created_at', { ascending: false });
 
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
 
     // Create lead
     const { data: lead, error } = await supabase
-      .from('leads')
+      .from('outreach_leads')
       .insert({
         first_name,
         last_name,

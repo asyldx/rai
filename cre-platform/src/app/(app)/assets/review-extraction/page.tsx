@@ -141,23 +141,7 @@ export default function ReviewExtractionPage() {
         return
       }
 
-      const { data: membership, error: membershipError } = await supabase
-        .from("client_members")
-        .select("client_id, role")
-        .eq("user_id", user.id)
-        .single()
-
-      if (membershipError) {
-        console.error("Membership query error:", membershipError)
-        setError(`Database error: ${membershipError.message}`)
-        return
-      }
-
-      if (!membership) {
-        setError("No client association found. Please contact administrator.")
-        return
-      }
-
+      // API will handle client assignment automatically
       const payload = {
         internal_name: values.internal_name,
         asset_class: values.asset_class,
@@ -180,9 +164,6 @@ export default function ReviewExtractionPage() {
         capex_requirements: values.capex_requirements ? parseFloat(values.capex_requirements) : null,
         bid_deadline: values.bid_deadline || null,
         target_closing_date: values.target_closing_date || null,
-        seller_client_id: membership.client_id,
-        created_by: user.id,
-        status: "draft",
       }
 
       const response = await fetch('/api/assets', {

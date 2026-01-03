@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     // Fetch lead
     const { data: lead, error: leadError } = await supabase
-      .from('leads')
+      .from('outreach_leads')
       .select('*')
       .eq('id', lead_id)
       .single();
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
 
     // Update lead to email channel
     await supabase
-      .from('leads')
+      .from('outreach_leads')
       .update({
         preferred_channel: 'email',
       })
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
     const tags = lead.getsales_tags || [];
     if (!tags.includes('viaEmail')) {
       tags.push('viaEmail');
-      await supabase.from('leads').update({ getsales_tags: tags }).eq('id', lead_id);
+      await supabase.from('outreach_leads').update({ getsales_tags: tags }).eq('id', lead_id);
     }
 
     // Stop LinkedIn automation if GetSales contact exists

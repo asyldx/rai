@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
         .select(
           `
           *,
-          lead:leads(*)
+          lead:outreach_leads(*)
         `
         )
         .eq('id', message_id)
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     } else {
       // Fetch lead and use provided content
       const { data, error } = await supabase
-        .from('leads')
+        .from('outreach_leads')
         .select('*')
         .eq('id', lead_id)
         .single();
@@ -93,17 +93,14 @@ export async function POST(request: NextRequest) {
       }
 
       // Create a new message record
-      const { data: newMessage, error: createError } = await supabase
+      const { data: newMessage, error: createError} = await supabase
         .from('outreach_messages')
         .insert({
           lead_id: lead_id,
           message_type: channel || leadData.preferred_channel || 'linkedin',
           direction: 'outbound',
           content: content,
-          tier_number: leadData.outreach_tier,
-          followup_number: leadData.current_tier_followup_count,
           status: 'pending',
-          created_by: user.id,
         })
         .select()
         .single();
@@ -193,7 +190,7 @@ export async function POST(request: NextRequest) {
 
         // Update lead timestamps
         await supabase
-          .from('leads')
+          .from('outreach_leads')
           .update({
             last_message_at: new Date().toISOString(),
             draft_reply_msg: null, // Clear draft after sending
@@ -267,7 +264,7 @@ export async function POST(request: NextRequest) {
 
         // Update lead timestamps
         await supabase
-          .from('leads')
+          .from('outreach_leads')
           .update({
             last_message_at: new Date().toISOString(),
             draft_reply_msg: null, // Clear draft after sending

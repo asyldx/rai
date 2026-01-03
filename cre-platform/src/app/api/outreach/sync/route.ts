@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
 
         // Check if lead already exists
         const { data: existingLead } = await supabase
-          .from('leads')
+          .from('outreach_leads')
           .select('id')
           .eq('getsales_contact_id', contactUuid)
           .single();
@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
 
         if (existingLead) {
           // Update existing lead
-          await supabase.from('leads').update(leadData).eq('id', existingLead.id);
+          await supabase.from('outreach_leads').update(leadData).eq('id', existingLead.id);
 
           updatedCount++;
 
@@ -195,7 +195,7 @@ export async function POST(request: NextRequest) {
         } else {
           // Create new lead
           const { data: newLead, error: createError } = await supabase
-            .from('leads')
+            .from('outreach_leads')
             .insert(leadData)
             .select()
             .single();

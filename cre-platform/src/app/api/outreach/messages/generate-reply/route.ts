@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
     // Fetch lead with full context (use 'leads' table like other APIs)
     const { data: lead, error: leadError } = await supabase
-      .from('leads')
+      .from('outreach_leads')
       .select('*')
       .eq('id', lead_id)
       .single();
@@ -223,10 +223,7 @@ export async function POST(request: NextRequest) {
         message_type: 'linkedin',
         direction: 'outbound',
         content: generatedMessage.content,
-        tier_number: lead.outreach_tier || 1,
-        followup_number: lead.current_tier_followup_count || 0,
         status: 'draft',
-        created_by: user.id,
       })
       .select()
       .single();
@@ -238,7 +235,7 @@ export async function POST(request: NextRequest) {
 
     // Update lead's draft_reply_msg field
     await supabase
-      .from('leads')
+      .from('outreach_leads')
       .update({ draft_reply_msg: generatedMessage.content })
       .eq('id', lead_id);
 
@@ -270,7 +267,7 @@ export async function POST(request: NextRequest) {
     if (Object.keys(updates).length > 0 || newTags.length !== (lead.getsales_tags || []).length) {
       updates.getsales_tags = newTags;
       await supabase
-        .from('leads')
+        .from('outreach_leads')
         .update(updates)
         .eq('id', lead_id);
     }

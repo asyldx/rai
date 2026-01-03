@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     // Find lead by GetSales contact ID
     const { data: lead, error: leadError } = await supabase
-      .from('leads')
+      .from('outreach_leads')
       .select('*')
       .eq('getsales_contact_id', contactId)
       .single();
@@ -93,7 +93,7 @@ async function handleInboundMessage(
 
   // Update lead last_reply_at
   await supabase
-    .from('leads')
+    .from('outreach_leads')
     .update({ last_reply_at: timestamp })
     .eq('id', lead.id);
 
@@ -107,7 +107,7 @@ async function handleInboundMessage(
   const email = extractEmailFromMessage(message);
   if (email && !lead.email) {
     await supabase
-      .from('leads')
+      .from('outreach_leads')
       .update({
         email: email,
         preferred_channel: 'email',
@@ -118,7 +118,7 @@ async function handleInboundMessage(
     const tags = lead.getsales_tags || [];
     if (!tags.includes('viaEmail')) {
       tags.push('viaEmail');
-      await supabase.from('leads').update({ getsales_tags: tags }).eq('id', lead.id);
+      await supabase.from('outreach_leads').update({ getsales_tags: tags }).eq('id', lead.id);
     }
   }
 
@@ -135,14 +135,14 @@ async function handleInboundMessage(
     case 'interest':
       // Update status and add qualified tag
       await supabase
-        .from('leads')
+        .from('outreach_leads')
         .update({ status: 'QUALIFYING' })
         .eq('id', lead.id);
 
       const tags = lead.getsales_tags || [];
       if (!tags.includes('qualified')) {
         tags.push('qualified');
-        await supabase.from('leads').update({ getsales_tags: tags }).eq('id', lead.id);
+        await supabase.from('outreach_leads').update({ getsales_tags: tags }).eq('id', lead.id);
       }
       break;
 
@@ -150,7 +150,7 @@ async function handleInboundMessage(
       // Update investment criteria
       if (analysis.extractedData?.investmentCriteria) {
         await supabase
-          .from('leads')
+          .from('outreach_leads')
           .update({
             investment_criteria: {
               ...lead.investment_criteria,
@@ -162,7 +162,7 @@ async function handleInboundMessage(
         const tags = lead.getsales_tags || [];
         if (!tags.includes('investment_criteria_true')) {
           tags.push('investment_criteria_true');
-          await supabase.from('leads').update({ getsales_tags: tags }).eq('id', lead.id);
+          await supabase.from('outreach_leads').update({ getsales_tags: tags }).eq('id', lead.id);
         }
       }
       break;
@@ -174,7 +174,7 @@ async function handleInboundMessage(
     case 'rejection_specific':
       // Reset tier to try new approach
       await supabase
-        .from('leads')
+        .from('outreach_leads')
         .update({
           outreach_tier: Math.min(lead.outreach_tier + 1, 3),
           current_tier_followup_count: 0,
@@ -193,7 +193,7 @@ async function handleInboundMessage(
     const tags = lead.getsales_tags || [];
     if (!tags.includes('NeedAnswer')) {
       tags.push('NeedAnswer');
-      await supabase.from('leads').update({ getsales_tags: tags }).eq('id', lead.id);
+      await supabase.from('outreach_leads').update({ getsales_tags: tags }).eq('id', lead.id);
     }
   }
 }
@@ -223,7 +223,7 @@ async function handleMessageSent(
 async function handleOptOut(supabase: any, lead: any) {
   // Update lead status
   await supabase
-    .from('leads')
+    .from('outreach_leads')
     .update({
       status: 'OPTED_OUT',
     })
@@ -233,7 +233,7 @@ async function handleOptOut(supabase: any, lead: any) {
   const tags = lead.getsales_tags || [];
   if (!tags.includes('opted_out')) {
     tags.push('opted_out');
-    await supabase.from('leads').update({ getsales_tags: tags }).eq('id', lead.id);
+    await supabase.from('outreach_leads').update({ getsales_tags: tags }).eq('id', lead.id);
   }
 
   // TODO: Stop GetSales automation for this contact

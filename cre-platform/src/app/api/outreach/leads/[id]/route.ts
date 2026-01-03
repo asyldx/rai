@@ -28,17 +28,8 @@ export async function GET(
 
     // Fetch lead with related data
     const { data: lead, error } = await supabase
-      .from('leads')
-      .select(
-        `
-        *,
-        asset_history:lead_asset_history(
-          *,
-          asset:assets(id, asset_class, country, city, asking_price)
-        ),
-        messages:outreach_messages(*)
-      `
-      )
+      .from('outreach_leads')
+      .select('*')
       .eq('id', id)
       .single();
 
@@ -108,7 +99,7 @@ export async function PUT(
 
     // Update lead
     const { data: lead, error } = await supabase
-      .from('leads')
+      .from('outreach_leads')
       .update(updateFields)
       .eq('id', id)
       .select()
@@ -146,7 +137,7 @@ export async function DELETE(
     const { id } = params;
 
     // Delete lead (cascade will handle related records)
-    const { error } = await supabase.from('leads').delete().eq('id', id);
+    const { error } = await supabase.from('outreach_leads').delete().eq('id', id);
 
     if (error) {
       console.error('Error deleting lead:', error);

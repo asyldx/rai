@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
 
         // Check if lead already exists
         const { data: existingLead } = await supabase
-          .from('leads')
+          .from('outreach_leads')
           .select('id')
           .eq('getsales_contact_id', leadUuid)
           .maybeSingle();
@@ -175,6 +175,7 @@ export async function POST(request: NextRequest) {
           title: lead.title || null,
           linkedin_url: lead.linkedin_url || lead.linkedinUrl || null,
           getsales_contact_id: leadUuid,
+          getsales_automation_id: lead.automation_uuid || lead.automation_id || lead.automationId || null,
           getsales_tags: tagNames,
           status: 'NEW',
         };
@@ -183,13 +184,13 @@ export async function POST(request: NextRequest) {
 
         if (existingLead) {
           // Update existing lead
-          await supabase.from('leads').update(leadData).eq('id', existingLead.id);
+          await supabase.from('outreach_leads').update(leadData).eq('id', existingLead.id);
           leadId = existingLead.id;
           updatedCount++;
         } else {
           // Create new lead
           const { data: newLead, error: createError } = await supabase
-            .from('leads')
+            .from('outreach_leads')
             .insert(leadData)
             .select()
             .single();
@@ -257,7 +258,7 @@ export async function POST(request: NextRequest) {
           }
 
           if (Object.keys(timestampUpdates).length > 0) {
-            await supabase.from('leads').update(timestampUpdates).eq('id', leadId);
+            await supabase.from('outreach_leads').update(timestampUpdates).eq('id', leadId);
           }
         }
       } catch (error) {

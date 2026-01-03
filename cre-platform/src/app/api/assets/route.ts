@@ -71,19 +71,48 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json()
 
+    console.log('[Asset Creation] User ID:', user.id, 'Email:', user.email);
+
     // Get user's client ID (they must be associated with a client to create assets)
-    const { data: membership } = await supabase
+    const { data: membership, error: membershipError } = await supabase
       .from("client_members")
       .select("client_id, role")
       .eq("user_id", user.id)
-      .single()
+      .maybeSingle()
+
+    console.log('[Asset Creation] Membership query result:', { membership, membershipError });
+
+    if (membershipError) {
+      console.error('[Asset Creation] Error fetching membership:', membershipError);
+      return NextResponse.json(
+        {
+          error: "Database error while checking user membership",
+          details: membershipError.message
+        },
+        { status: 500 }
+      )
+    }
 
     if (!membership) {
+      console.error('[Asset Creation] User has no client membership. User ID:', user.id);
+
+      // Try direct database query to debug
+      const { data: directCheck } = await supabase
+        .from("client_members")
+        .select("*")
+        .eq("user_id", user.id);
+
+      console.error('[Asset Creation] Direct membership check:', directCheck);
+
       return NextResponse.json(
-        { error: "You must be associated with a client entity to create assets" },
+        {
+          error: "You must be associated with a client entity to create assets. Please LOG OUT and LOG BACK IN, then try again."
+        },
         { status: 403 }
       )
     }
+
+    console.log('[Asset Creation] Using client:', membership.client_id);
 
     // Create the asset
     const { data: asset, error } = await supabase
